@@ -1,6 +1,6 @@
 ---
-title: "Present a great story for data science projects"
-subtitle: "This is a Slide Template"
+title: "Can LSTMs Predict Impending Software-System Failures?"
+subtitle: "This is the capstone project of IDC6910 class"
 author: "Duc Nguyen, Luis Madrigal (Advisor: Dr. Cohen)"
 date: '`r Sys.Date()`'
 format:
@@ -8,6 +8,8 @@ format:
 course: Capstone Projects in Data Science
 bibliography: references.bib # file contains bibtex for references
 #always_allow_html: true # this allows to get PDF with HTML features
+nocite: |
+  @*
 self-contained: true
 execute: 
   warning: false
@@ -15,103 +17,679 @@ execute:
 editor: 
   markdown: 
     wrap: 72
+
 ---
 
-::: callout-important
-**Remember:** Your goal is to make your audience understand and care
-about your findings. By crafting a compelling story, you can effectively
-communicate the value of your data science project.
+## Problem Statement  {.smaller}
 
-Carefully read this template since it has instructions and tips to
-writing!
+-   Modern software systems generate large amounts of telemetry data, including performance metrics, logs, and other operational signals. 
 
-More information about `revealjs`:
-<https://quarto.org/docs/reference/formats/presentations/revealjs.html>
+-  These complex systems could have system failures that cause outages.
+    - Outages cost the businesses running these systems. 
+
+-   This telemetry may contain early warning signs of system failure. However, detecting those signs can be challenging, especially in complex systems. 
+
+
+## Why are modern telemetry systems complex? {.smaller}
+
+- Many services and components generate telemetry at the same time.
+- Signals come in different forms:
+  - Metrics: numeric performance measurements
+  - Logs: text messages from services
+  - Traces: records of requests moving between services
+- Measurements may be collected with differing time intervals, with some series having gaps.
+- A fault may not create a clear change in the metric that seems related to its label.
+
+These differences make it difficult to identify reliable warning signs before a failure.
+
+## Why is it important to predict impending software-system failures? {.smaller}
+
+- This allows organizations to respond earlier or even prevent such failures.
+- Reduce system downtime.
+  - Downtimes incur financial and labour costs.
+- Improve the overall reliability of software systems.
+
+## Methods {.center}
+
+## Long Short-Term Memory (LSTM) {.smaller}
+
+::: {.panel-tabset}
+
+### Recurrent Neural Networks (RNNs)
+
+RNNs process a sequence one time step at a time, carrying information from each step to the next. The hidden state is updated using the current input $x_t$ and the previous hidden state $h_{t-1}$:
+$$
+h_t = \tanh(W_{xh}x_t + W_{hh}h_{t-1} + b_h)
+$$
+
+During training, the gradient passes backward through the sequence:
+
+$$
+\frac{\partial L}{\partial h_k}
+\propto
+\prod_{t=k+1}^{T}
+\frac{\partial h_t}{\partial h_{t-1}}
+$$
+
+If these repeated derivatives are small, the gradient can shrink toward zero. This is called the vanishing gradient problem, making it difficult for an RNN to learn relationships across long time periods.
+
+### Three LSTM Gates
+
+- **Forget gate:** Decides what information from the previous cell state to keep or discard.
+- **Input gate:** Decides what new information to add to the cell state.
+- **Output gate:** Decides what information from the cell state to use for the current output.
+
+Together, the gates help an LSTM manage information as it moves through a sequence.
+
+### LSTM Formula
+
+At time step $t$, the LSTM updates its cell state and hidden state:
+
+$$
+\begin{aligned}
+f_t &= \sigma\left(W_f x_t + U_f h_{t-1} + b_f\right) && \text{forget gate}\\
+i_t &= \sigma\left(W_i x_t + U_i h_{t-1} + b_i\right) && \text{input gate}\\
+o_t &= \sigma\left(W_o x_t + U_o h_{t-1} + b_o\right) && \text{output gate}\\
+\tilde{c}_t &= \tanh\left(W_c x_t + U_c h_{t-1} + b_c\right) && \text{candidate memory}\\
+c_t &= f_t \odot c_{t-1} + i_t \odot \tilde{c}_t && \text{cell state update}\\
+h_t &= o_t \odot \tanh\left(c_t\right) && \text{hidden state (output)}
+\end{aligned}
+$$ {#eq-lstm}
+
+Here, $x_t$ is the current input, $C_t$ is the cell state, and $h_t$ is the hidden state. The gates $f_t$, $i_t$, and $o_t$ control what information is forgotten, added, and used.
+
+### Why use LSTMs?
+
+- System telemetry is recorded over time, so the order of observations matters.
+- LSTMs process sequential data and use gates to manage information from earlier time steps.
+- This makes them suitable for testing whether telemetry patterns can help predict an upcoming system failure.
+- Our project evaluates their predictions at different time horizons.
+
 :::
 
-## Introduction  {.smaller}
+## Applying LSTMs
 
--   Develop a storyline that captures attention and maintains interest.
+- At each prediction point, the model receives a*60-minute sequence of metric telemetry.
+- The LSTM processes the sequence over time, carrying information forward through its cell and hidden states.
+- The model learns to classify whether an injected fault will begin within a specified forecast horizon.
+- Six horizons: **1, 3, 5, 10, 15, and 30 minutes**.
+- The model produces a prediction score; a decision threshold is selected using the validation data to identify likely failures.
 
--   Your audience is your peers
+## Data Exploration and Visualization {.center}
 
--   Clearly state the problem or question you're addressing.
+## Dataset: OpenRCA. {.smaller}
 
--   Introduce why it is relevant needs.
+- OpenRCA is a public Microsoft benchmark for analyzing software failures [Xu et al. 2025a](https://idc6910.github.io/IDC6940_LSTM/#ref-xu2025openrca).
+- Engineers deliberately injected faults, including CPU exhaustion, memory leaks, and network delays.
+- The benchmark includes:
+  - **Metrics:** numeric measures such as CPU use, memory use, and response time
+  - **Logs:** text messages written by services
+  - **Traces:** records of requests moving between services
+  - **Fault records:** fault start time, affected component, and fault type
 
--   Provide an overview of your approach.
+This study focuses on metric telemetry from Bank and Telecom. Each is a self-contained system with a fault record, and together they allow us to examine the approach across two different systems.
 
-In kernel estimator, weight function is known as kernel function
-[@efr2008]. Cite this paper [@bro2014principal]. The GEE [@wang2014].
-The PCA [@daffertshofer2004pca]\*
+## {.smaller}
 
-## Methods
-
--   Detail the models or algorithms used.
-
--   Justify your choices based on the problem and data.
-
-
-
-## Data Exploration and Visualization
-
--   Describe your data sources and collection process.
-
--   Present initial findings and insights through visualizations.
-
--   Highlight unexpected patterns or anomalies.
+| | **Bank** | **Telecom** |
+|---|---|---|
+| Domain | Online banking platform | Telecom operator services |
+| Recorded days | 10 (2021-03-04 to 2021-03-25, not consecutive) | 15 (2020-04-11 to 2020-05-31, not consecutive) |
+| Telemetry per day | 24 hours (1,440 minutes) | 6 hours, 00:00–05:59 (360 minutes) |
+| Total minutes | 14,400 | 5,400 |
+| Metric files per day | `metric_container.csv`, `metric_app.csv` | `metric_node.csv`, `metric_container.csv`, `metric_middleware.csv`, `metric_service.csv`, `metric_app.csv` |
+| Timestamp unit | seconds | milliseconds |
+| Injected faults | 136 | 51 |
+| Fault types | 8 | 5 |
 
 ## Data Exploration and Visualization {.smaller}
 
-A study was conducted to determine how...
-
-```{r, warning=FALSE, echo=F, message=FALSE}
-# loading packages 
-library(tidyverse)
-library(knitr)
-library(ggthemes)
-library(ggrepel)
-library(dslabs)
-```
-
-```{r, warning=FALSE, echo=F}
-# Load Data
-#kable(head(murders))
-
-ggplot1 = murders %>% ggplot(mapping = aes(x=population/10^6, y=total)) 
-
-  ggplot1 + geom_point(aes(col=region), size = 4) +
-  geom_text_repel(aes(label=abb)) +
-  scale_x_log10() +
-  scale_y_log10() +
-  geom_smooth(formula = "y~x", method=lm,se = F)+
-  xlab("Populations in millions (log10 scale)") + 
-  ylab("Total number of murders (log10 scale)") +
-  ggtitle("US Gun Murders in 2010") +
-  scale_color_discrete(name = "Region")+
-      theme_bw()
-  
-
-```
-
-## Modeling and Results
-
--   Explain your data preprocessing and cleaning steps.
-
--   Present your key findings in a clear and concise manner.
-
--   Use visuals to support your claims.
-
--   **Tell a story about what the data reveals.**
+::: {.panel-tabset}
 
 ```{r}
+library(tidyverse)
 
+read_record <- function(path, system) {
+  read_csv(path, show_col_types = FALSE) |>
+    transmute(
+      system = system,
+      level,
+      component,
+      reason,
+      timestamp = as.numeric(timestamp),
+      onset = as.POSIXct(
+        timestamp,
+        origin = "1970-01-01",
+        tz = "Asia/Shanghai"
+      )
+    )
+}
+
+faults <- bind_rows(
+  read_record("data/bank_record.csv", "Bank"),
+  read_record("data/telecom_record.csv", "Telecom")
+)
+
+recorded_days <- function(system) {
+  read_csv(
+    file.path("results", system, "chrono-level", "split.csv"),
+    show_col_types = FALSE
+  ) |>
+    filter(horizon == 1) |>
+    pull(days) |>
+    str_split(", ") |>
+    unlist() |>
+    as.Date()
+}
 ```
 
-## Conclusion
+#### When faults happen {.smaller}
 
--   Summarize your key findings.
+```{r, echo=FALSE, fig.width=9, fig.height=3.4}
+#| label: fig-faults-per-day
+#| fig-cap: "Injected faults per recorded day. Days with telemetry but no recorded faults have no bar."
 
--   Discuss the implications of your results.
+per_day <- bind_rows(
+  tibble(system = "Bank", day = recorded_days("bank")),
+  tibble(system = "Telecom", day = recorded_days("telecom"))
+) |>
+  left_join(
+    faults |>
+      mutate(day = as.Date(onset, tz = "Asia/Shanghai")) |>
+      count(system, day, name = "faults"),
+    by = c("system", "day")
+  ) |>
+  mutate(
+    faults = replace_na(faults, 0L),
+    label = format(day, "%m-%d")
+  )
 
-## References
+ggplot(per_day, aes(label, faults)) +
+  geom_col(fill = "#0072B2") +
+  geom_text(aes(label = faults), vjust = -0.3, size = 3) +
+  facet_wrap(~system, scales = "free_x") +
+  labs(x = NULL, y = "Faults") +
+  theme_bw() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+#### How complete is the telemetry {.smaller}
+
+```{r}
+eda <- function(system, file) {
+  read_csv(
+    file.path("results", system, "eda", file),
+    show_col_types = FALSE
+  )
+}
+```
+
+```{r}
+#| label: fig-missingness
+#| fig-cap: "Share of missing minutes per telemetry series on the raw 1-minute grid and after cleaning."
+#| fig-width: 9
+#| fig-height: 3.4
+
+bind_rows(
+  Bank = eda("bank", "missingness.csv"),
+  Telecom = eda("telecom", "missingness.csv"),
+  .id = "system"
+) |>
+  pivot_longer(
+    c(raw, after_cleaning),
+    names_to = "stage",
+    values_to = "missing"
+  ) |>
+  filter(!is.na(missing)) |>
+  mutate(
+    stage = recode(
+      stage,
+      raw = "Raw 1-minute grid",
+      after_cleaning = "After cleaning"
+    )
+  ) |>
+  ggplot(aes(missing, fill = stage)) +
+  geom_histogram(
+    binwidth = 0.025,
+    position = "identity",
+    alpha = 0.6,
+    boundary = 0
+  ) +
+  facet_wrap(~system, scales = "free_y") +
+  scale_x_continuous(labels = scales::percent) +
+  scale_fill_manual(values = c(
+    "Raw 1-minute grid" = "#009E73",
+    "After cleaning" = "#CC79A7"
+  )) +
+  labs(
+    x = "Share of minutes missing",
+    y = "Telemetry series",
+    fill = NULL
+  ) +
+  theme_bw() +
+  theme(legend.position = "bottom")
+```
+
+#### Does telemetry change before faults in general?
+
+```{r}
+#| label: fig-onset-profile
+#| fig-cap: "Average telemetry change around fault starts compared with random fault-free times. Ribbons show 95% confidence intervals."
+#| fig-width: 9
+#| fig-height: 3.6
+
+bind_rows(
+  Bank = eda("bank", "onset_profile.csv"),
+  Telecom = eda("telecom", "onset_profile.csv"),
+  .id = "system"
+) |>
+  mutate(
+    kind = recode(
+      kind,
+      fault = "Around a fault start",
+      random = "Random fault-free time"
+    )
+  ) |>
+  group_by(system, kind, minute) |>
+  summarise(
+    mean = mean(change),
+    se = sd(change) / sqrt(n()),
+    .groups = "drop"
+  ) |>
+  ggplot(aes(minute, mean, colour = kind, fill = kind)) +
+  geom_vline(xintercept = 0, linetype = "dashed") +
+  geom_ribbon(
+    aes(ymin = mean - 1.96 * se, ymax = mean + 1.96 * se),
+    alpha = 0.2,
+    colour = NA
+  ) +
+  geom_line() +
+  facet_wrap(~system, scales = "free_y") +
+  scale_colour_manual(values = c(
+    "Around a fault start" = "#D55E00",
+    "Random fault-free time" = "#0072B2"
+  )) +
+  scale_fill_manual(values = c(
+    "Around a fault start" = "#D55E00",
+    "Random fault-free time" = "#0072B2"
+  )) +
+  labs(
+    x = "Minutes relative to fault start (or random time)",
+    y = "Mean absolute change (training IQRs)",
+    colour = NULL,
+    fill = NULL
+  ) +
+  theme_bw() +
+  theme(legend.position = "bottom")
+```
+
+:::
+
+## Modeling and Results  {.center}
+
+## Data Preprocessing {.smaller}
+
+::: {.panel-tabset}
+
+### Cleaning {.smaller}
+
+**Split by day.** Neighbouring minutes are almost identical, so a random split of minutes would put near-copies of the same moment in both training and test sets. We split by whole day and keep time order: the earliest days for training, the next day for validation, and the latest days (about 30%) for testing. Bank uses 6 / 1 / 3 days and Telecom 10 / 1 / 4. The validation day is used for early stopping and for choosing the alarm threshold.
+
+**Clean the telemetry.** Keep series observed on every training day, drop series mostly missing on training days, and fill gaps from past values only.
+
+### Preparing LSTM Inputs {.smaller}
+
+**Scale.** Each feature is centred on its training median and divided by its training interquartile range (IQR), then clipped to ±10. KPIs are heavy-tailed, and the median and IQR are not pulled around by extreme values.
+
+**Select features.** Of the cleaned features (1,567 for Bank, 1,231 for Telecom), we keep the 128 with the highest ANOVA *F*-statistic between positive and negative training minutes.
+
+**Build windows.** Each usable minute *t* becomes one 60 × 128 input: the 60 minutes of scaled telemetry ending at *t*.
+
+**Balance the training set.** Every positive training window is kept and negatives are randomly subsampled to five per positive; the loss also gives positives a weight equal to the negative-to-positive ratio. The validation and test sets are not resampled, so they keep the real, rare positive rate.
+
+
+### Preprocessing Summary
+
+| System | Raw series | Features kept after cleaning | Features selected for LSTM | Missing cells after filling |
+|---|---:|---:|---:|---:|
+| Bank | 1,933 | 1,567 | 128 | 4.9% |
+| Telecom | 2,073 | 1,231 | 128 | 1.4% |
+
+*Missing-cell percentages are for all days after forward-filling.*
+:::
+
+
+## Bank: Model Training {.smaller}
+
+- The LSTM was trained in Python with PyTorch using six prediction horizons: 1, 3, 5, 10, 15, and 30 minutes.
+- Training loss decreased, while validation PR-AUC peaked early, between epochs 1 and 6.
+- Early stopping ended every run within 10 epochs.
+- On the validation day, PR-AUC was 0.24 at a 10-minute horizon (base rate: 0.10) and 0.58 at a 30-minute horizon (base rate: 0.28).
+
+```{r}
+#| label: fig-bank-training
+#| fig-cap: "Training loss and validation PR-AUC by epoch for each prediction horizon."
+#| fig-width: 9
+#| fig-height: 3.6
+
+history <- read_csv(
+  "results/bank/chrono-level/history.csv",
+  show_col_types = FALSE
+) |>
+  mutate(
+    H = factor(
+      paste0("H = ", horizon),
+      levels = paste0("H = ", c(1, 3, 5, 10, 15, 30))
+    )
+  )
+
+history_long <- history |>
+  pivot_longer(
+    c(train_loss, val_pr_auc),
+    names_to = "metric",
+    values_to = "value"
+  ) |>
+  mutate(
+    metric = recode(
+      metric,
+      train_loss = "Training loss",
+      val_pr_auc = "Validation PR-AUC"
+    )
+  )
+
+ggplot(history_long, aes(epoch, value, colour = H, group = H)) +
+  geom_line() +
+  geom_point(
+    data = history_long |>
+      filter(epoch == best_epoch, metric == "Validation PR-AUC")
+  ) +
+  facet_wrap(~metric, scales = "free_y") +
+  labs(x = "Epoch", y = NULL, colour = NULL) +
+  theme_bw()
+```
+
+
+## Bank: Test-Day Results {.smaller}
+
+- At horizons of 3–15 minutes, PR-AUC was above the base rate (lift: 1.2–2.6), and ROC-AUC ranged from 0.55 to 0.63.
+- The confidence intervals still included the base rate, so this performance was not reliably better than chance. At 1 and 30 minutes, the model showed no skill.
+- The model raised no alarms on the test days and flagged **0 of 43 faults**.
+
+```{r}
+#| label: fig-bank-timeline
+#| fig-cap: "Predicted failure probability on the Bank test days at a 5-minute horizon. Red lines mark fault starts; the dashed line is the alarm threshold."
+#| fig-width: 9
+#| fig-height: 3.8
+
+pred <- read_csv(
+  "results/bank/chrono-level/predictions.csv",
+  show_col_types = FALSE
+) |>
+  filter(horizon == 5) |>
+  mutate(
+    time = as.POSIXct(
+      timestamp,
+      origin = "1970-01-01",
+      tz = "Asia/Shanghai"
+    ),
+    day = format(time, "%m-%d")
+  )
+
+threshold <- read_csv(
+  "results/bank/chrono-level/metrics.csv",
+  show_col_types = FALSE
+) |>
+  filter(horizon == 5) |>
+  pull(threshold)
+
+onsets <- faults |>
+  filter(
+    system == "Bank",
+    as.Date(onset, tz = "Asia/Shanghai") >= as.Date("2021-03-23")
+  ) |>
+  mutate(day = format(onset, "%m-%d"))
+
+ggplot(pred, aes(time, score)) +
+  geom_vline(
+    data = onsets,
+    aes(xintercept = onset),
+    colour = "#D55E00",
+    alpha = 0.5
+  ) +
+  geom_line(colour = "#0072B2", linewidth = 0.3) +
+  geom_hline(yintercept = threshold, linetype = "dashed") +
+  facet_wrap(~day, scales = "free_x", nrow = 1) +
+  scale_x_datetime(date_labels = "%H:%M") +
+  labs(x = "Time (UTC+8)", y = "Predicted probability") +
+  theme_bw()
+```
+
+## Telecom: Model Training {.smaller}
+
+- The chronological split used 10 training days, 1 validation day, and 4 test days. Four of the training days had no recorded faults.
+- Validation PR-AUC peaked between epochs 1 and 8, and early stopping ended every run within 12 epochs.
+- The validation day was unusually fault-heavy: at a 5-minute horizon, 13% of its minutes were positive.
+- At a 10-minute horizon, validation PR-AUC was 0.41, compared with a base rate of 0.27.
+
+```{r}
+#| label: fig-telecom-training
+#| fig-cap: "Training loss and validation PR-AUC by epoch for each prediction horizon."
+#| fig-width: 9
+#| fig-height: 3.6
+
+history <- read_csv(
+  "results/telecom/chrono-level/history.csv",
+  show_col_types = FALSE
+) |>
+  mutate(
+    H = factor(
+      paste0("H = ", horizon),
+      levels = paste0("H = ", c(1, 3, 5, 10, 15, 30))
+    )
+  )
+
+history_long <- history |>
+  pivot_longer(
+    c(train_loss, val_pr_auc),
+    names_to = "metric",
+    values_to = "value"
+  ) |>
+  mutate(
+    metric = recode(
+      metric,
+      train_loss = "Training loss",
+      val_pr_auc = "Validation PR-AUC"
+    )
+  )
+
+ggplot(history_long, aes(epoch, value, colour = H, group = H)) +
+  geom_line() +
+  geom_point(
+    data = history_long |>
+      filter(epoch == best_epoch, metric == "Validation PR-AUC")
+  ) +
+  facet_wrap(~metric, scales = "free_y") +
+  labs(x = "Epoch", y = NULL, colour = NULL) +
+  theme_bw()
+```
+
+## Telecom: Test-Day Results {.smaller}
+
+- For test days, PR-AUC lift was 1.0–1.3 and ROC-AUC was 0.46–0.54. Since these intervals included the base rate they are no different from chance.
+- At 3–15 minutes, it alarmed on 53–76% of test minutes, instead of about 2%.
+- It caught 7–8 of the 14 test faults, but only because it was alarming most of the time.
+
+```{r}
+#| label: fig-telecom-timeline
+#| fig-cap: "Predicted failure probability on the four Telecom test days at a 5-minute horizon. Red lines mark fault starts; the dashed line is the alarm threshold."
+#| fig-width: 9
+#| fig-height: 3.8
+
+pred <- read_csv(
+  "results/telecom/chrono-level/predictions.csv",
+  show_col_types = FALSE
+) |>
+  filter(horizon == 5) |>
+  mutate(
+    time = as.POSIXct(
+      timestamp,
+      origin = "1970-01-01",
+      tz = "Asia/Shanghai"
+    ),
+    day = format(time, "%m-%d")
+  )
+
+threshold <- read_csv(
+  "results/telecom/chrono-level/metrics.csv",
+  show_col_types = FALSE
+) |>
+  filter(horizon == 5) |>
+  pull(threshold)
+
+onsets <- faults |>
+  filter(
+    system == "Telecom",
+    as.Date(onset, tz = "Asia/Shanghai") >= as.Date("2020-05-28")
+  ) |>
+  mutate(day = format(onset, "%m-%d"))
+
+ggplot(pred, aes(time, score)) +
+  geom_vline(
+    data = onsets,
+    aes(xintercept = onset),
+    colour = "#D55E00",
+    alpha = 0.5
+  ) +
+  geom_line(colour = "#0072B2", linewidth = 0.3) +
+  geom_hline(yintercept = threshold, linetype = "dashed") +
+  facet_wrap(~day, scales = "free_x", nrow = 1) +
+  scale_x_datetime(date_labels = "%H:%M") +
+  labs(x = "Time (UTC+8)", y = "Predicted probability") +
+  theme_bw()
+```
+
+## Do the Results Hold Across Splits? {.smaller}
+
+- **Bank:** Cross-validation done with level inputs showed a modest lift, however with change inputs this advantage largely disappeared. Neither input type produced reliable results on later-day chronological tests.
+- **Telecom:** The cross-validation results did not show any consistent skill, this is because the confidence intervals included the no-skill line.
+- Cross-validation was used as a diagnostic here because some folds are training on days that occur after their test days.
+
+```{r}
+#| label: fig-system-lift
+#| fig-cap: "PR-AUC lift over the base rate across horizons, split types, and input types. The dashed line marks no skill."
+#| fig-width: 9
+#| fig-height: 4
+
+runs <- c(
+  "chrono-level" = "Chronological, level",
+  "chrono-change" = "Chronological, change",
+  "cv-level" = "Cross-validation, level",
+  "cv-change" = "Cross-validation, change"
+)
+
+lift_data <- purrr::map_dfr(c("bank", "telecom"), function(system) {
+  purrr::imap_dfr(runs, function(run_label, run_name) {
+    read_csv(
+      file.path("results", system, run_name, "metrics.csv"),
+      show_col_types = FALSE
+    ) |>
+      mutate(
+        system = str_to_title(system),
+        run = run_label
+      )
+  })
+}) |>
+  mutate(
+    run = factor(run, levels = unname(runs)),
+    lift_lo = pr_auc_lo / base_rate,
+    lift_hi = pr_auc_hi / base_rate
+  )
+
+ggplot(lift_data, aes(factor(horizon), pr_lift, colour = run)) +
+  geom_hline(yintercept = 1, linetype = "dashed") +
+  geom_pointrange(
+    aes(ymin = lift_lo, ymax = lift_hi),
+    position = position_dodge(width = 0.6)
+  ) +
+  facet_wrap(~system, scales = "free_y") +
+  scale_y_log10() +
+  scale_colour_manual(values = c(
+    "Chronological, level" = "#0072B2",
+    "Chronological, change" = "#56B4E9",
+    "Cross-validation, level" = "#D55E00",
+    "Cross-validation, change" = "#E69F00"
+  )) +
+  labs(
+    x = "Prediction horizon (minutes)",
+    y = "PR-AUC / base rate",
+    colour = NULL
+  ) +
+  theme_bw() +
+  theme(legend.position = "bottom")
+```
+
+## What the LSTM Learned {.smaller}
+
+- **Bank:** The forget gate had an average of 0.39. This means that after five minutes, less than 1% of the earlier cell state was left in memory
+- **Telecom:** The gates stayed close to 0.5; this indicates little change from their original values.
+- Gate values were almost the same before faults and during other windows. This means that the model was more reliant on slowly changing measures.
+
+```{r}
+#| label: fig-lstm-gates
+#| echo: false
+#| fig-width: 9
+#| fig-height: 3.2
+#| fig-cap: "Average LSTM gate activation by minute in the input window. Minute 0 is the current minute."
+
+bind_rows(
+  Bank = read_csv(
+    "results/bank/study/gates.csv",
+    show_col_types = FALSE
+  ),
+  Telecom = read_csv(
+    "results/telecom/study/gates.csv",
+    show_col_types = FALSE
+  ),
+  .id = "system"
+) |>
+  mutate(gate = str_to_title(gate)) |>
+  ggplot(aes(minute, mean, colour = gate, linetype = label)) +
+  geom_line() +
+  facet_wrap(~system) +
+  scale_colour_manual(values = c(
+    Forget = "#D55E00",
+    Input = "#009E73",
+    Output = "#0072B2"
+  )) +
+  coord_cartesian(ylim = c(0.3, 0.6)) +
+  labs(
+    x = "Minute in the input window (0 = current minute)",
+    y = "Mean gate value",
+    colour = "Gate",
+    linetype = NULL
+  ) +
+  theme_bw() +
+  theme(legend.position = "bottom")
+```
+
+## Conclusion {.center}
+
+## Key Findings {.smaller}
+
+- The LSTM did not reliably predict failures on later days at horizons from 1 to 30 minutes. PR-AUC remained within the uncertainty of the base rate for both Bank and Telecom.
+- The limited signal came mostly from differences between days, rather than changes before a fault. That advantage disappeared when the model used within-hour changes.
+- The alarm threshold did not transfer between days: it never fired on the Bank test days and fired most of the time on the Telecom test days.
+- The LSTM’s memory went largely unused. A model using only the current minute performed about as well as one using the full 60-minute window.
+
+## Implications {.smaller}
+
+- LSTMs need patterns that develop over time to make use of their memory. These injected faults often changed the telemetry at fault onset, leaving little warning signal beforehand.
+- OpenRCA may be better suited to detecting and diagnosing failures than predicting them in advance.
+- Day-based splits, training-only preprocessing, and later-day tests provide a more realistic evaluation. A fixed alarm threshold may also need regular recalibration.
+
+## Thank You! {.center}
+
+## References {.smaller}
+
+::: {#refs}
+:::
