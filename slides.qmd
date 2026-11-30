@@ -49,6 +49,16 @@ These differences make it difficult to identify reliable warning signs before a 
   - Downtimes incur financial and labour costs.
 - Improve the overall reliability of software systems.
 
+
+## Previous Work {.smaller}
+
+- **LSTMs can be used to model sequential data:** Prior studies used them to model nonlinear systems and analyze sequences of different lengths [@Gonzalez2018; @ErgenKozat2020].
+- **Telemetry supports system-failure analysis:** [@MudgalWouhaybi2024] used an LSTM encoder combined with Isolation Forest in the analysis of computer metrics such as CPU, memory, and disk use.
+- **Log sequences also matter:** Research has used LSTMs in detecting anomalies for log sequences. This found that how logs are represented can affect failure-prediction performance [@Chen2022; @Hadadi2024].
+- **This project’s focus:**we want to predict failures before they occur, comparing prediction horizons and different telemetry sources.
+
+
+
 ## Methods {.center}
 
 ## Long Short-Term Memory (LSTM) {.smaller}
