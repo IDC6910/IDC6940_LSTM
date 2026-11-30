@@ -442,7 +442,7 @@
   <meta name="generator" content="quarto-1.10.18">
 
   <meta name="author" content="Duc Nguyen, Luis Madrigal (Advisor: Dr. Cohen)">
-  <meta name="dcterms.date" content="2026-11-17">
+  <meta name="dcterms.date" content="2026-11-30">
   <title>Can LSTMs Predict Impending Software-System Failures?</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1021,7 +1021,7 @@ Duc Nguyen, Luis Madrigal (Advisor: Dr. Cohen)
 </div>
 </div>
 
-  <p class="date">2026-11-17</p>
+  <p class="date">2026-11-30</p>
 </section>
 <section id="problem-statement" class="slide level2 smaller">
 <h2>Problem Statement</h2>
@@ -1058,6 +1058,15 @@ Duc Nguyen, Luis Madrigal (Advisor: Dr. Cohen)
 <li>Downtimes incur financial and labour costs.</li>
 </ul></li>
 <li>Improve the overall reliability of software systems.</li>
+</ul>
+</section>
+<section id="previous-work" class="slide level2 smaller">
+<h2>Previous Work</h2>
+<ul>
+<li><strong>LSTMs can be used to model sequential data:</strong> Prior studies used them to model nonlinear systems and analyze sequences of different lengths <span class="citation" data-cites="Gonzalez2018 ErgenKozat2020">(<a href="#/references" role="doc-biblioref" onclick>Gonzalez and Yu 2018</a>; <a href="#/references" role="doc-biblioref" onclick>Ergen and Kozat 2020</a>)</span>.</li>
+<li><strong>Telemetry supportssystem-failure analysis:</strong> <span class="citation" data-cites="MudgalWouhaybi2024">(<a href="#/references" role="doc-biblioref" onclick>Mudgal and Wouhaybi 2024</a>)</span> used an LSTM encoder combined with Isolation Forest in the analysis of computer metrics such as CPU, memory, and disk use.</li>
+<li><strong>Log sequences also matter:</strong> Research has used LSTMs in detecting anomalies for log sequences. This found that how logs are represented can affect failure-prediction performance <span class="citation" data-cites="Chen2022 Hadadi2024">(<a href="#/references" role="doc-biblioref" onclick>Chen et al. 2022</a>; <a href="#/references" role="doc-biblioref" onclick>Hadadi et al. 2024</a>)</span>.</li>
+<li><strong>This project’s focus:</strong>we want to predict failures before they occur, comparing prediction horizons and different telemetry sources.</li>
 </ul>
 </section>
 <section id="methods" class="slide level2 center">
