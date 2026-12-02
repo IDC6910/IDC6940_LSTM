@@ -15,7 +15,7 @@ import numpy as np
 import pandas as pd
 
 PIPE = Path(os.environ.get("FAILURE_PREDICTION_DIR",
-                           Path.home() / "OpenRCA" / "failure_prediction"))
+                           Path(__file__).resolve().parent / "failure_prediction"))
 sys.path.insert(0, str(PIPE))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pipeline as P                                   # noqa: E402

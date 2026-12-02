@@ -1,0 +1,5 @@
+# Python packages for code/ (tested with Python 3.9 on macOS)
+numpy==2.0.2
+pandas==2.3.3
+pyarrow==21.0.0
+torch==2.8.0

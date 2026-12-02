@@ -1,26 +1,22 @@
 #!/usr/bin/env bash
-# Rebuild every result the report reads, from the raw OpenRCA files.
+# Rebuild every result in results/ (everything the report reads) from the saved
+# minute-level data in code/failure_prediction/build/.
 #
-#   bash code/run_all.sh                 # uses $PYTHON or `python`
+#   bash code/run_all.sh                          # uses $PYTHON or `python`
 #   PYTHON=/path/to/python bash code/run_all.sh
-#
-# Needs the OpenRCA dataset and the failure_prediction pipeline next to each other
-# (set FAILURE_PREDICTION_DIR if the pipeline lives somewhere else).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 PY=${PYTHON:-python}
-PIPE=${FAILURE_PREDICTION_DIR:-$HOME/OpenRCA/failure_prediction}
+export FAILURE_PREDICTION_DIR=$(cd "${FAILURE_PREDICTION_DIR:-code/failure_prediction}" && pwd)
 
 for sys in bank telecom; do
-  echo "=== $sys: stage 1 (grid, labels, masks) ==="
-  (cd "$PIPE" && "$PY" build_dataset.py --dataset "$sys")
-  echo "=== $sys: unfiltered series table ==="
-  "$PY" code/build_all_series.py "$sys"
   for split in chrono cv; do
     for inputs in level change; do
       echo "=== $sys: LSTM $split-$inputs ==="
       "$PY" -u code/run_lstm.py --system "$sys" --split "$split" --inputs "$inputs"
     done
+    echo "=== $sys: logistic regression $split-level ==="
+    "$PY" -u code/run_lstm.py --system "$sys" --split "$split" --model logreg
   done
   echo "=== $sys: drift, exploration, LSTM study ==="
   "$PY" code/export_drift.py "$sys" > /dev/null

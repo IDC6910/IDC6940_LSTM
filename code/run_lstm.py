@@ -10,7 +10,7 @@
 --inputs change  each window minus its own median, and features ranked on
                  within-day variation, so slow day-to-day drift is removed
 
-Uses the data pipeline in OpenRCA/failure_prediction (set FAILURE_PREDICTION_DIR if it
+Uses the data pipeline in code/failure_prediction (set FAILURE_PREDICTION_DIR if it
 lives elsewhere) and writes to results/<system>/<split>-<inputs>/:
 
   metrics.csv      one row per horizon: PR-AUC, ROC-AUC, precision/recall/F1, events
@@ -31,7 +31,7 @@ import torch.nn as nn
 from torch.utils.data import DataLoader, TensorDataset
 
 PIPE = Path(os.environ.get("FAILURE_PREDICTION_DIR",
-                           Path.home() / "OpenRCA" / "failure_prediction"))
+                           Path(__file__).resolve().parent / "failure_prediction"))
 sys.path.insert(0, str(PIPE))
 import pipeline as P                                   # noqa: E402
 
